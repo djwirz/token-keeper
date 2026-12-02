@@ -140,7 +140,7 @@ Re-enable it as soon as the ALARM email arrives, with the same jq and `"ENABLED"
 
 ## Recording the README GIF (slice 7)
 
-**Not recorded yet.** The GIF shows acceptance criterion 1 (spec §11) on the deployed `demo`: connect, a *scheduled* sync, revocation and reconnect. Dan records it by hand with macOS's recorder (Cmd-Shift-5), in their own browser, where they're already signed in to GitHub. Claude sets the knob, watches the logs, and turns the clips into the GIF. A scripted Playwright version was tried and dropped (`docs/case-study.md`, "Design over-reach that Dan cut").
+**Optional, and not recorded for v1.** A GIF could still be useful for a casual reader. It shows acceptance criterion 1 (spec §11) on the deployed `demo`: connect, a *scheduled* sync, revocation and reconnect. Dan records it by hand with macOS's recorder (Cmd-Shift-5), in their own browser, where they're already signed in to GitHub. Claude sets the knob, watches the logs, and turns the clips into the GIF. A scripted Playwright version was tried and dropped (`docs/case-study.md`, "Design over-reach that Dan cut").
 
 Allow about an hour. Most of it is the wait for the scheduled sync, when nothing needs Dan.
 
@@ -160,7 +160,7 @@ Allow about an hour. Most of it is the wait for the scheduled sync, when nothing
 ### The clips
 1. **Connect.** Paste the passcode with the recorder off. Start recording, click "Connect GitHub" **once** (approve on GitHub if asked), and stop when the card says "Connected" with your recent activity. Two clicks start two connects, each with its own immediate sync, which muddies the proof. Then Claude checks the account's next due time is about 15 minutes out.
 2. **A scheduled sync.** Claude watches the logs and says when it lands, about 10 to 35 minutes later. Record a reload showing "Last synced" moved on.
-3. **Revoke.** GitHub → Settings → Applications → **Authorized GitHub Apps** → the app → Revoke. That page lists every app you've authorized, so frame only this app's row, or cut to just after the revoke. Back on the receiver, reload: "Needs re-auth (revoked)" within seconds.
+3. **Revoke.** GitHub → Settings → Applications → **Authorized GitHub Apps** → the app → Revoke. That page lists every app you've authorized, so frame only this app's row, or cut to just after the revoke. Back on the receiver, reload: "Needs re-auth: access was revoked on GitHub" within seconds, and the step rail moves to "Access revoked".
 4. **Reconnect.** "Connect GitHub" once, approve, and the card says "Connected" again. If GitHub's token endpoint fails (an error page after approving; the callback logs `token_http_500`), just connect again.
 
 ### Proving the sync was scheduled
@@ -179,7 +179,7 @@ Line up the timestamps: callback, its immediate sync, then about 15 minutes late
 2. **Hand over the `.mov` files** (Cmd-Shift-5 saves them to the Desktop).
 3. **Claude makes `docs/media/demo.gif`** with ffmpeg: trimmed, scaled to about 720 px wide, 10 frames a second, one palette. Aim for under about 30 seconds and a few MB. ffmpeg runs in Docker, from an image pinned by digest (ask before pulling it), or from Homebrew if Dan prefers.
 4. **Claude checks sampled frames by eye** for any email address, account ID, passcode or token, and runs gitleaks.
-5. **A small PR** adds the GIF to the README in place of the hidden placeholder, quotes the log lines, adds the timings to ADR 0020's "Proven live", and sets the status to "v1 done" in the README, `CLAUDE.md` and spec §12.
+5. **A small PR** adds the GIF to the README in place of the hidden placeholder, quotes the log lines, adds the timings to ADR 0020's "Proven live", and updates the status line in the README, `CLAUDE.md` and spec §12 (v1 is already marked done without the GIF).
 
 ## Forcing a refresh (proof, not routine)
 

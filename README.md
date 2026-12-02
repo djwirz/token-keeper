@@ -1,10 +1,42 @@
 # Token Keeper
 
-Keeps third-party account connections alive: stores OAuth tokens, refreshes or re-verifies them on a schedule, and reports each account's state to a main app through one signed endpoint. First provider: GitHub.
+Connecting an app to your account is the easy part. Keeping that connection alive is the hard part. Access quietly runs out, and the app carries on showing old data as if nothing were wrong.
+
+Token Keeper does the keeping. It renews access before it runs out, notices within seconds when you pull the plug, and when it can't keep a connection alive it says so ("needs reconnect") instead of failing silently.
+
+![Four panels. 1: you connect an app and it is handed a key. 2: the key expires every 8 hours and Token Keeper swaps it for a fresh one before it runs out. 3: if you pull the plug, Token Keeper notices within seconds. 4: it tells the app "needs reconnect" instead of leaving stale data. A strip below shows what happens without it: stale data forever.](docs/media/story.svg)
 
 **Status:** v1 is built, deployed and proven live, apart from one step: the README GIF, which is still to be recorded by hand ([docs/deploy.md](docs/deploy.md), "Recording the README GIF"). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
 
-<!-- The demo GIF (connect, a scheduled sync, revoke, reconnect) goes here in slice 7's live-proof PR. -->
+<!-- PLACEHOLDER (a later PR fills this in): the demo GIF, then the "What happened underneath" table
+     (time, what was done, the real log line or event). The demo page's steps are named
+     "Connected", "Kept in sync" and "Access revoked"; use exactly these words in the table. -->
+
+## How it works (for engineers)
+
+Token Keeper is a connector service: it holds OAuth tokens, refreshes or re-verifies them on a schedule, and reports each account's state to a main app through one signed endpoint. First provider: GitHub. The main app never holds a token; it only receives signed events. The full design is in [docs/spec.md](docs/spec.md) and the decisions behind it are in [docs/adr/](docs/adr/).
+
+```mermaid
+flowchart TB
+    GH["GitHub<br/>issues and renews tokens"]
+    TK["Token Keeper<br/>stores tokens encrypted, renews and checks on a schedule"]
+    WH["Signed webhook<br/>one event per state change"]
+    APP["Main app (the demo receiver)<br/>never sees a token"]
+    GH <-->|"tokens, profile, revocation webhook"| TK
+    TK --> WH --> APP
+```
+
+Each account is in one of two states. It stays `active` through temporary errors, and goes to `needs_reauth` only when GitHub says the grant is gone; the tokens are then deleted and the user reconnects ([spec §7](docs/spec.md), [ADR 0011](docs/adr/0011-account-identity-and-contract-states.md)).
+
+```mermaid
+stateDiagram-v2
+    [*] --> active: connect ok
+    active --> active: temporary error, back off and retry
+    active --> needs_reauth: revoked, refresh rejected or expired, 401 after refresh
+    needs_reauth --> active: user reconnects
+```
+
+Why the renewal is done carefully: each GitHub refresh token works only once, so two renewals at the same moment would lose the account. The worker renews only while holding a lease ([ADR 0002](docs/adr/0002-github-app-with-expiring-user-tokens.md), [ADR 0015](docs/adr/0015-sync-worker-failures-and-lease-budget.md)). Events carry the full state, so a late or repeated one is harmless ([ADR 0005](docs/adr/0005-standard-webhooks-full-state-events.md), [ADR 0012](docs/adr/0012-receiver-dedupes-on-version.md)).
 
 ## Why GitHub
 

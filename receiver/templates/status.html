@@ -5,62 +5,91 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Token Keeper demo</title>
   <style>
-    :root { color-scheme: light dark; --muted: #6b7280; --ok: #15803d; --warn: #b45309; --line: #d1d5db; }
+    :root { color-scheme: light dark; --muted: #6b7280; --ok: #15803d; --okbg: #dcfce7; --warn: #b45309; --warnbg: #fef3c7; --line: #d1d5db; }
+    @media (prefers-color-scheme: dark) { :root { --muted: #9ca3af; --ok: #86efac; --okbg: #14391f; --warn: #fcd34d; --warnbg: #3b2a0a; --line: #4b5563; } }
     body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
     h1 { font-size: 1.4rem; margin-bottom: .25rem; }
     .lede, .muted { color: var(--muted); }
-    .banner { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .4rem; margin: 1rem 0; }
-    .banner.error { border-color: var(--warn); }
-    .card { border: 1px solid var(--line); border-radius: .5rem; padding: 1rem; margin: 1rem 0; }
+    .note { padding: .6rem .8rem; border: 1px solid var(--line); border-radius: .4rem; margin: 1rem 0; }
+    .note.error { border-color: var(--warn); }
+    .rail { display: flex; list-style: none; padding: 0; margin: 1.5rem 0 1rem; gap: .5rem; }
+    .rail li { flex: 1; text-align: center; padding: .4rem .3rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .9rem; }
+    .rail li.on { color: var(--ok); border-color: var(--ok); background: var(--okbg); font-weight: 600; }
+    .rail li.on.bad { color: var(--warn); border-color: var(--warn); background: var(--warnbg); }
+    .card { border: 1px solid var(--line); border-radius: .5rem; margin: 1rem 0; overflow: hidden; }
+    .banner { padding: .7rem 1rem; font-weight: 600; background: var(--okbg); color: var(--ok); }
+    .banner.needs_reauth { background: var(--warnbg); color: var(--warn); }
+    .body { padding: 1rem; }
     .head { display: flex; gap: .8rem; align-items: center; }
     .head img { width: 56px; height: 56px; border-radius: 50%; }
-    .state { font-weight: 600; }
-    .state.active { color: var(--ok); }
-    .state.needs_reauth { color: var(--warn); }
+    .told { margin: .8rem 0 0; }
+    .stale { opacity: .5; }
+    .stale-label { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); font-style: italic; }
     ul { padding-left: 1.2rem; }
-    form { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1.5rem; }
+    form { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin: 0; }
+    form.attached { padding: .8rem 1rem; border-top: 1px solid var(--line); background: var(--warnbg); }
+    form.standalone { margin-top: 1.5rem; }
     input, button { font: inherit; padding: .35rem .6rem; }
+    .caption { margin-top: 2rem; font-size: .9rem; color: var(--muted); }
   </style>
 </head>
 <body>
   <h1>Token Keeper demo</h1>
   <p class="lede">A stand-in main app. It shows what Token Keeper reports about each connected GitHub account.</p>
 
-  {% if message %}<p class="banner">{{ message }}</p>{% endif %}
-  {% if error %}<p class="banner error">{{ error }}</p>{% endif %}
+  {% if message %}<p class="note">{{ message }}</p>{% endif %}
+  {% if error %}<p class="note error">{{ error }}</p>{% endif %}
 
-  {% for a in accounts %}
+  {% for v in accounts %}
+  {% set a = v.event %}
+  <ol class="rail" aria-label="Latest event">
+    {% for name in steps %}<li class="{% if loop.index0 == v.step %}on{% if v.revoked %} bad{% endif %}{% endif %}">{{ name }}</li>{% endfor %}
+  </ol>
   <section class="card">
-    <div class="head">
-      {% if a.snapshot and a.snapshot.profile.avatar_url and a.snapshot.profile.avatar_url.startswith("https://") %}
-      <img src="{{ a.snapshot.profile.avatar_url }}" alt="">
-      {% endif %}
-      <div>
+    <div class="banner {{ a.state }}">
+      {% if v.revoked %}Needs re-auth: {{ v.reason }}{% else %}Connected: token healthy{% endif %}
+    </div>
+    <div class="body">
+      <div class="head">
+        {% if a.snapshot and a.snapshot.profile.avatar_url and a.snapshot.profile.avatar_url.startswith("https://") %}
+        <img src="{{ a.snapshot.profile.avatar_url }}" alt="">
+        {% endif %}
         <div><strong>{{ (a.snapshot and a.snapshot.profile.name) or a.github.login }}</strong>
           <span class="muted">@{{ a.github.login }}</span></div>
-        <div class="state {{ a.state }}">
-          {% if a.state == "active" %}Connected{% else %}Needs re-auth ({{ a.state_reason }}){% endif %}
-        </div>
       </div>
+      <p class="told muted">Token Keeper told this app: {{ v.told }} · {{ v.ago }}</p>
+      {% if a.snapshot %}
+      <div {% if v.revoked %}class="stale"{% endif %}>
+        {% if v.revoked %}<p class="stale-label">Last known data, as of {{ v.snapshot_ago }}</p>{% endif %}
+        <p class="muted">Last synced {{ a.snapshot.fetched_at }} · {{ a.snapshot.profile.public_repos }} public repos · {{ a.snapshot.profile.followers }} followers</p>
+        {% if a.snapshot.recent_events %}
+        <ul>
+          {% for e in a.snapshot.recent_events %}<li>{{ e.type }} on {{ e.repo }} <span class="muted">{{ e.created_at }}</span></li>{% endfor %}
+        </ul>
+        {% else %}<p class="muted">No recent public activity.</p>{% endif %}
+      </div>
+      {% endif %}
     </div>
-    {% if a.snapshot %}
-    <p class="muted">Last synced {{ a.snapshot.fetched_at }} · {{ a.snapshot.profile.public_repos }} public repos · {{ a.snapshot.profile.followers }} followers</p>
-    {% if a.snapshot.recent_events %}
-    <ul>
-      {% for e in a.snapshot.recent_events %}<li>{{ e.type }} on {{ e.repo }} <span class="muted">{{ e.created_at }}</span></li>{% endfor %}
-    </ul>
-    {% else %}<p class="muted">No recent public activity.</p>{% endif %}
+    {% if v.revoked %}
+    <form method="post" action="/connect" class="attached">
+      <label for="passcode">Demo passcode</label>
+      <input id="passcode" name="passcode" type="password" autocomplete="off" required>
+      <button type="submit">Reconnect</button>
+    </form>
     {% endif %}
-    <p class="muted">Version {{ a.version }}</p>
   </section>
   {% else %}
   <p class="muted">No accounts connected yet.</p>
   {% endfor %}
 
-  <form method="post" action="/connect">
+  {% if not accounts or not accounts[0].revoked %}
+  <form method="post" action="/connect" class="standalone">
     <label for="passcode">Demo passcode</label>
     <input id="passcode" name="passcode" type="password" autocomplete="off" required>
     <button type="submit">Connect GitHub</button>
   </form>
+  {% endif %}
+
+  <p class="caption">This page is the main app. It never sees a token, only signed events from Token Keeper.</p>
 </body>
 </html>

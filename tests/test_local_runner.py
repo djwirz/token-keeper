@@ -190,7 +190,10 @@ def test_connect_flow_end_to_end(runner_with_github: run.Running, tmp_path: Path
         with urllib.request.urlopen(revoke, timeout=5) as response:  # noqa: S310
             assert response.status == 204
         assert _wait_for(
-            lambda: "Needs re-auth (revoked)" in _page(runner_with_github.receiver_url)
+            lambda: (
+                "Needs re-auth: access was revoked on GitHub"
+                in _page(runner_with_github.receiver_url)
+            )
         )
 
 

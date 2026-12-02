@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
@@ -67,7 +68,7 @@ def test_retry_with_newer_state_is_stored() -> None:
     assert _deliver(sample_event(version=2, name="First"), msg_id="msg_1") == 204
     assert _deliver(sample_event(version=3, name="Newer"), msg_id="msg_1") == 204
     page = _page()
-    assert "Newer" in page and "Version 3" in page
+    assert "Newer" in page and "Version" not in page
 
 
 def test_store_reports_what_it_did() -> None:
@@ -82,13 +83,54 @@ def test_lower_version_is_ignored() -> None:
     assert _deliver(sample_event(version=5, name="Newer"), msg_id="msg_a") == 204
     assert _deliver(sample_event(version=4, name="Older"), msg_id="msg_b") == 204
     page = _page()
-    assert "Newer" in page and "Older" not in page and "Version 5" in page
+    assert "Newer" in page and "Older" not in page
 
 
 def test_needs_reauth_is_shown() -> None:
     _deliver(sample_event(version=1), msg_id="msg_a")
     _deliver(sample_event(version=2, state="needs_reauth", state_reason="revoked"), msg_id="msg_b")
-    assert "Needs re-auth (revoked)" in _page()
+    page = _page()
+    assert "Needs re-auth: access was revoked on GitHub" in page
+    assert "Last known data, as of" in page
+    assert ">Reconnect<" in page and "Connect GitHub" not in page
+
+
+def _rail(page: str) -> list[str]:
+    """Names of the highlighted steps on the rail."""
+    return re.findall(r'<li class="on[^"]*">([^<]+)</li>', page)
+
+
+def test_rail_follows_the_latest_event() -> None:
+    _deliver(sample_event(version=1, event_type="account.connected"), msg_id="m1")
+    page = _page()
+    assert _rail(page) == ["Connected"]
+    assert "Connected: token healthy" in page and "this account just connected" in page
+    assert "Last known data" not in page and "Connect GitHub" in page
+    _deliver(sample_event(version=2), msg_id="m2")
+    assert _rail(_page()) == ["Kept in sync"]
+    _deliver(sample_event(version=3, state="needs_reauth", state_reason="revoked"), msg_id="m3")
+    assert _rail(_page()) == ["Access revoked"]
+
+
+@pytest.mark.parametrize(
+    ("reason", "words"),
+    [
+        ("revoked", "access was revoked on GitHub"),
+        ("refresh_rejected", "GitHub rejected the token refresh"),
+        ("refresh_expired", "the token expired and could not be refreshed"),
+        ("unauthorized", "GitHub no longer accepts the token"),
+    ],
+)
+def test_every_reason_has_plain_words(reason: str, words: str) -> None:
+    _deliver(sample_event(version=2, state="needs_reauth", state_reason=reason))
+    assert f"Needs re-auth: {words}" in _page()
+
+
+def test_page_has_the_caption_and_no_raw_version() -> None:
+    _deliver(sample_event(version=7))
+    page = _page()
+    assert "never sees a token, only signed events" in page
+    assert "Version" not in page and "Token Keeper told this app:" in page
 
 
 def test_bad_signature_is_rejected_and_nothing_stored() -> None:

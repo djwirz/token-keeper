@@ -16,6 +16,7 @@ import binascii
 import hmac
 import json
 import logging
+from datetime import UTC, datetime
 from functools import cache
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -25,7 +26,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from receiver import config
 from receiver.store import Store
 from token_keeper.contract import connect_links, webhooks
-from token_keeper.contract.events import EventParseError, parse_event
+from token_keeper.contract.events import AccountEvent, EventParseError, parse_event
 
 logger = logging.getLogger("receiver")
 logger.setLevel(logging.INFO)
@@ -35,6 +36,14 @@ RESULT_MESSAGES = {
     "connected": "GitHub account connected.",
     "denied": "Connection cancelled on GitHub.",
     "already_linked": "That GitHub account is already linked to another user.",
+}
+# Plain-language wording for the status page (steps and reasons are shared with the README).
+STEPS = ("Connected", "Kept in sync", "Access revoked")
+REASON_WORDS = {
+    "revoked": "access was revoked on GitHub",
+    "refresh_rejected": "GitHub rejected the token refresh",
+    "refresh_expired": "the token expired and could not be refreshed",
+    "unauthorized": "GitHub no longer accepts the token",
 }
 # Responses with no HTML get the strictest policy; the status page gets page_csp().
 BASE_HEADERS = {
@@ -119,13 +128,54 @@ def _body(event: dict[str, Any]) -> bytes:
     return str(raw).encode()
 
 
+def _ago(then: datetime, now: datetime) -> str:
+    seconds = max(0, int((now - then).total_seconds()))
+    if seconds < 60:
+        return "just now"
+    for size, unit in ((86400, "day"), (3600, "hour"), (60, "minute")):
+        if seconds >= size:
+            count = seconds // size
+            return f"{count} {unit}{'' if count == 1 else 's'} ago"
+    return "just now"  # unreachable; keeps the type checker happy
+
+
+def _view(account: AccountEvent, now: datetime) -> dict[str, Any]:
+    """Plain-language view of one account's latest event, for the template."""
+    revoked = account.state == "needs_reauth"
+    if revoked:
+        step = 2
+    elif account.type == "account.connected":
+        step = 0
+    else:
+        step = 1
+    if revoked:
+        told = "this account needs re-auth"
+    elif account.type == "account.connected":
+        told = "this account just connected"
+    else:
+        told = "this account is up to date"
+    occurred = datetime.fromisoformat(account.occurred_at)
+    return {
+        "event": account,
+        "revoked": revoked,
+        "step": step,
+        "reason": REASON_WORDS.get(account.state_reason or "", "the connection needs to be redone"),
+        "told": told,
+        "ago": _ago(occurred, now),
+        "snapshot_ago": _ago(datetime.fromisoformat(account.snapshot.fetched_at), now)
+        if account.snapshot
+        else None,
+    }
+
+
 def _status_page(event: dict[str, Any], *, status: int = 200, error: str | None = None) -> Response:
     result = (event.get("queryStringParameters") or {}).get("result")
     page = (
         _templates()
         .get_template("status.html")
         .render(
-            accounts=_store().list_accounts(),
+            steps=STEPS,
+            accounts=[_view(a, datetime.now(UTC)) for a in _store().list_accounts()],
             message=RESULT_MESSAGES.get(result or ""),
             error=error,
         )

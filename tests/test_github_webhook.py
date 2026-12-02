@@ -137,7 +137,7 @@ def test_a_revocation_flips_the_card(account: str, tk_env: TokenKeeperEnv) -> No
     assert [m["type"] for m in message_bodies(tk_env.queue_url)] == ["account.updated"]
 
     assert drain(tk_env.queue_url) == 1
-    assert "Needs re-auth (revoked)" in _page()
+    assert "Needs re-auth: access was revoked on GitHub" in _page()
 
 
 def test_a_redelivery_writes_nothing_and_the_receiver_ignores_it(
@@ -158,7 +158,7 @@ def test_a_redelivery_writes_nothing_and_the_receiver_ignores_it(
     # The same version again: the receiver keeps what it had (ADR 0012).
     assert receiver_store().list_accounts() == stored
     assert stored[0].version == version
-    assert "Needs re-auth (revoked)" in _page()
+    assert "Needs re-auth: access was revoked on GitHub" in _page()
 
 
 def test_a_new_delivery_for_an_already_revoked_account_writes_nothing(

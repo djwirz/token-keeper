@@ -17,12 +17,12 @@ Token Keeper does the keeping. It renews access before it runs out, notices with
 Token Keeper is a connector service: it holds OAuth tokens, refreshes or re-verifies them on a schedule, and reports each account's state to a main app through one signed endpoint. First provider: GitHub. The main app never holds a token; it only receives signed events. The full design is in [docs/spec.md](docs/spec.md) and the decisions behind it are in [docs/adr/](docs/adr/).
 
 ```mermaid
-flowchart LR
-    GH["GitHub<br/>issues and renews tokens,<br/>tells us about revocations"]
-    TK["Token Keeper<br/>stores tokens encrypted,<br/>renews and checks on a schedule"]
+flowchart TB
+    GH["GitHub<br/>issues and renews tokens"]
+    TK["Token Keeper<br/>stores tokens encrypted, renews and checks on a schedule"]
     WH["Signed webhook<br/>one event per state change"]
-    APP["Main app<br/>(the demo receiver)<br/>never sees a token"]
-    GH <-->|"tokens, profile, revoked webhook"| TK
+    APP["Main app (the demo receiver)<br/>never sees a token"]
+    GH <-->|"tokens, profile, revocation webhook"| TK
     TK --> WH --> APP
 ```
 

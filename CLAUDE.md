@@ -3,7 +3,7 @@
 A connector service that keeps third-party account connections healthy: it holds tokens, refreshes or re-verifies them on a schedule, and reports account state to a main app through one signed endpoint. First provider: GitHub. Use they/them for Dan.
 
 ## Status
-Slice 7 of 7 (demo polish) is done apart from the README GIF, which Dan records by hand: `docs/deploy.md`, "Recording the README GIF". When Dan says "let's get the screen grabs", follow that section from the top. After the GIF's small PR, v1 is done. Operator steps are in `docs/deploy.md`; alarm responses in `docs/runbook.md`.
+v1 is done: all 7 slices are built, deployed and proven live. The README GIF was not recorded and is optional; it could still be useful. If Dan wants it, they record it by hand: `docs/deploy.md`, "Recording the README GIF". When Dan says "let's get the screen grabs", follow that section from the top. Operator steps are in `docs/deploy.md`; alarm responses in `docs/runbook.md`.
 
 ## How we work
 - Pull requests only; never push to `main`. Merged PRs are the project's record.

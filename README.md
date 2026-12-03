@@ -6,7 +6,7 @@ Token Keeper does the keeping. It renews access before it runs out, notices with
 
 ![Four panels. 1: you connect an app and it is handed a key. 2: the key expires every 8 hours and Token Keeper swaps it for a fresh one before it runs out. 3: if you pull the plug, Token Keeper notices within seconds. 4: it tells the app "needs reconnect" instead of leaving stale data. A strip below shows what happens without it: stale data forever.](docs/media/story.svg)
 
-**Status:** v1 is done: built, deployed and proven live. There is no demo GIF yet; one could still be added ([docs/deploy.md](docs/deploy.md), "Recording the README GIF"). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
+**Status:** v1 is done: built, deployed and proven live (evidence: [revocation](docs/adr/0018-revocation-webhook-redeliveries-and-trust.md#proven-live-2026-11-20), [alarms](docs/adr/0019-observability-as-built.md#proven-live-2026-11-21-and-22), and the [case study](docs/case-study.md)). There is no demo GIF yet; one could still be added ([docs/deploy.md](docs/deploy.md), "Recording the README GIF"). Design: [docs/spec.md](docs/spec.md) and [docs/adr/](docs/adr/). How it was built: [docs/case-study.md](docs/case-study.md).
 
 <!-- PLACEHOLDER (optional; only if a GIF is recorded later): the demo GIF, then the "What happened underneath" table
      (time, what was done, the real log line or event). The demo page's steps are named

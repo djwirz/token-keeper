@@ -138,48 +138,16 @@ aws scheduler update-schedule --cli-input-json "file://$DIR/disabled.json"
 ```
 Re-enable it as soon as the ALARM email arrives, with the same jq and `"ENABLED"`. Then check `get-schedule` matches the saved copy apart from `LastModificationDate`, and run drift detection (runbook, "Planner missing"). While it's off, no account syncs on schedule; the first run after picks them all up.
 
-## Recording the README GIF (slice 7)
+## Demoing it live (no README GIF)
 
-**Optional, and not recorded for v1.** A GIF could still be useful for a casual reader. It shows acceptance criterion 1 (spec §11) on the deployed `demo`: connect, a *scheduled* sync, revocation and reconnect. Dan records it by hand with macOS's recorder (Cmd-Shift-5), in their own browser, where they're already signed in to GitHub. Claude sets the knob, watches the logs, and turns the clips into the GIF. A scripted Playwright version was tried and dropped (`docs/case-study.md`, "Design over-reach that Dan cut").
+No README GIF was recorded, and none is planned ([why](case-study.md#why-there-is-no-readme-gif)); acceptance criterion 1 (spec §11) is proven by the live-proof sections instead. To show the live demo to someone, do it by hand in your own signed-in browser:
 
-Allow about an hour. Most of it is the wait for the scheduled sync, when nothing needs Dan.
+1. Check the starting point: the knob reads `360`, drift is `IN_SYNC`, and the demo account is `active` (runbook, "Sync cadence knob"). Check the GitHub App's webhook is Active (GitHub → Settings → Developer settings → GitHub Apps → the app → General); on 2026-11-25 it was found switched off, and a revoke then flips nothing.
+2. Open the receiver page (`aws ssm get-parameter --name /token-keeper/demo/shared/receiver-url --query Parameter.Value --output text`) and unlock it with the deployed demo passcode from SSM. Don't echo the passcode.
+3. Click "Connect GitHub" once and approve. The card says "Connected".
+4. Revoke: GitHub → Settings → Applications → Authorized GitHub Apps → the app → Revoke. Reload the receiver: "Needs re-auth" within seconds. Connect again to flip it back.
 
-### Before recording
-1. `aws login --profile token-keeper`. If AWS's account chooser gives a 400 on the session that's already signed in, sign in fresh in a private window.
-2. **Check the starting point:** the knob reads `360`, drift is `IN_SYNC`, and the demo account is `active` (runbook, "Sync cadence knob").
-3. **Check the GitHub App's webhook is Active** (GitHub → Settings → Developer settings → GitHub Apps → the app → General → Webhook). On 2026-11-25 it was found switched off, and a revoke then flips nothing.
-4. **The receiver page and the passcode** (the deployed passcode, not the local one in `.env.local`):
-   ```bash
-   aws ssm get-parameter --name /token-keeper/demo/shared/receiver-url --query Parameter.Value --output text
-   aws ssm get-parameter --name /token-keeper/demo/receiver/demo-passcode --with-decryption --query Parameter.Value --output text | tr -d '\n' | pbcopy
-   ```
-   The second line puts the passcode on the clipboard without showing it. Copy something else afterwards.
-5. **The recorder:** Cmd-Shift-5, "Record Selected Portion", sized around the browser window. Nothing else in frame: no bookmarks bar, other tabs, notifications, email address, AWS console or account ID.
-6. **Set the knob to 15** (a hand change to AWS: ask first), then **wait a full minute** before connecting. A warm worker can hold the six-hour value for up to a minute.
-
-### The clips
-1. **Connect.** Paste the passcode with the recorder off. Start recording, click "Connect GitHub" **once** (approve on GitHub if asked), and stop when the card says "Connected" with your recent activity. Two clicks start two connects, each with its own immediate sync, which muddies the proof. Then Claude checks the account's next due time is about 15 minutes out.
-2. **A scheduled sync.** Claude watches the logs and says when it lands, about 10 to 35 minutes later. Record a reload showing "Last synced" moved on.
-3. **Revoke.** GitHub → Settings → Applications → **Authorized GitHub Apps** → the app → Revoke. That page lists every app you've authorized, so frame only this app's row, or cut to just after the revoke. Back on the receiver, reload: "Needs re-auth: access was revoked on GitHub" within seconds, and the step rail moves to "Access revoked".
-4. **Reconnect.** "Connect GitHub" once, approve, and the card says "Connected" again. If GitHub's token endpoint fails (an error page after approving; the callback logs `token_http_500`), just connect again.
-
-### Proving the sync was scheduled
-The GIF can't show *why* "Last synced" moved, so the PR quotes the logs. Between clip 1's connect and clip 2 there must be a planner run that enqueued the account, then the worker's sync, and no callback in between. With the runbook's `logs` helper, over the last hour:
-
-```bash
-logs Planner '{ $.enqueued > 0 }'
-logs Callback '"callback.connected"'
-logs Worker '"sync.succeeded"'
-```
-
-Line up the timestamps: callback, its immediate sync, then about 15 minutes later a planner enqueue of 1 and a worker sync with the same correlation id as that planner run.
-
-### After recording
-1. **Put the knob back to 360** straight away (ask first), then check drift is `IN_SYNC` (runbook, "Sync cadence knob").
-2. **Hand over the `.mov` files** (Cmd-Shift-5 saves them to the Desktop).
-3. **Claude makes `docs/media/demo.gif`** with ffmpeg: trimmed, scaled to about 720 px wide, 10 frames a second, one palette. Aim for under about 30 seconds and a few MB. ffmpeg runs in Docker, from an image pinned by digest (ask before pulling it), or from Homebrew if Dan prefers.
-4. **Claude checks sampled frames by eye** for any email address, account ID, passcode or token, and runs gitleaks.
-5. **A small PR** adds the GIF to the README in place of the hidden placeholder, quotes the log lines, adds the timings to ADR 0020's "Proven live", and updates the status line in the README, `CLAUDE.md` and spec §12 (v1 is already marked done without the GIF).
+A scheduled sync takes up to six hours at the normal cadence. To see one sooner, shorten the knob by hand (ask first) and put it back to `360` afterwards.
 
 ## Forcing a refresh (proof, not routine)
 

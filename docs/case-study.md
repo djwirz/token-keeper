@@ -15,7 +15,7 @@ Under four days from spec to a deployed, alarmed system (18 to 22 November), aga
   - the first deploy, from a laptop after the hand-deployed budget and CI-role stacks; CI deploys through OIDC from then on (PR 5);
   - the revocation webhook, proven live the same day (PRs 6–7).
 - **2026-11-21 and 22:** observability, with every alarm forced live (PRs 9–10).
-- **Slice 7:** demo polish: the cadence knob, this write-up, then a README GIF.
+- **Slice 7:** demo polish: the cadence knob and this write-up. The README GIF was never recorded ([why](#why-there-is-no-readme-gif)).
 
 ## What was proven live, not just tested
 - **IAM narrowing:** `dynamodb:LeadingKeys` and `dynamodb:Attributes` conditions, proven with real calls (`prove_iam.py --live`), not just the policy simulator. The simulator alone can't catch a condition DynamoDB never evaluates ([ADR 0017](adr/0017-dynamodb-condition-keys.md), PR 5).
@@ -102,6 +102,17 @@ The most common mistake, and the reason mutation checks became routine. Only one
 - `aws login` credentials needed `botocore[crt]`, and "it worked" wasn't checked against AWS until the parameters turned out to be missing (PR 5).
 - The GIF script waited for Enter in the terminal while the passcode was being typed, without foreseeing that Enter in a password field submits the form, so the first rehearsal's connect went unrecorded and unchecked (slice 7).
 - After the scripted run was stopped, its cleanup assessment said the run had stopped before the revoke and blamed the double connect for the dead tokens. The script had in fact revoked on GitHub; the apparent wild refreshing was the loop that only starts after the revoke (slice 7).
+
+## Why there is no README GIF
+Spec §11 criterion 1 first asked for a GIF of the live demo. It was never recorded.
+- A scripted recording was built, rehearsed twice and cut (see "Design over-reach that was cut"). A hand recording was then planned, and Dan decided not to make one before the project goes live and is archived.
+- A design audit then found a bigger problem: the demo page could only show a card changing state. It could not show what the product actually does, which is renewing access in the background, noticing a revocation within seconds, and saying "needs reconnect" instead of failing silently. A GIF of that page would have been a short clip of a status label.
+- So the README got a plain-words storyboard SVG and Mermaid diagrams for engineers (PR 15), and the page got a step rail and plain-language banners (PRs 16 and 17). The evidence for the demo is the live-proof sections of ADRs 0018 to 0020. The spec was changed in the same PR that closed the project, so no criterion asks for a GIF.
+
+Where AI went wrong in this part:
+- **Tool-first proposals.** Each plan started from a tool (Playwright, ffmpeg, a recorder) and not from what a reader needed to see. It took Dan's pushback and the audit to turn the question around.
+- **A wrong claim that the receiver already held event history.** It does not: the status page is lit from the latest event only (PR 16), so it can't replay what happened between events. That is part of why the story lives in the README's storyboard and not on the page.
+- **The scripted GIF itself:** a false-pass check and a wrong cleanup assessment, listed above.
 
 ## A note on numbers
 The repo keeps them as words: "under four days", "about a dollar a month for the KMS key", "within seconds", "about an hour". The precise timings in the ADRs' "Proven live" sections come from single runs.

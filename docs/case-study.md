@@ -101,7 +101,7 @@ The most common mistake, and the reason mutation checks became routine. Only one
 - The planner schedule stayed off for about ten hours in the PlannerMissing drill, not one, because the session paused before re-enabling it (PR 10).
 - `aws login` credentials needed `botocore[crt]`, and "it worked" wasn't checked against AWS until the parameters turned out to be missing (PR 5).
 - The GIF script waited for Enter in the terminal while the passcode was being typed, without foreseeing that Enter in a password field submits the form, so the first rehearsal's connect went unrecorded and unchecked (slice 7).
-- After the scripted run was stopped, its cleanup assessment said the run had stopped before the revoke and blamed the double connect for the dead tokens. The script had in fact revoked on GitHub; the "it's refreshing wildly" alarm was the loop that only starts after the revoke (slice 7).
+- After the scripted run was stopped, its cleanup assessment said the run had stopped before the revoke and blamed the double connect for the dead tokens. The script had in fact revoked on GitHub; the apparent wild refreshing was the loop that only starts after the revoke (slice 7).
 
 ## A note on numbers
 The repo keeps them as words: "under four days", "about a dollar a month for the KMS key", "within seconds", "about an hour". The precise timings in the ADRs' "Proven live" sections come from single runs.

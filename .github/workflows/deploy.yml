@@ -8,6 +8,15 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # Docs-only merges ship nothing, so they should not queue an approval-gated deploy.
+    # This is a denylist on purpose: anything not listed (code, infra, scripts, lockfiles,
+    # this workflow) still deploys. GitHub skips the run only when EVERY changed file
+    # matches, so a mixed commit (docs plus code) still deploys. README.md and the docs
+    # are not packaged into the Lambda bundle.
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
   workflow_dispatch:
 
 permissions:

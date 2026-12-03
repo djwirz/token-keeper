@@ -1,6 +1,6 @@
-# Case-study notes
+# Token Keeper: case study
 
-Raw material for the write-up, not the write-up itself. Every claim links to the PR or ADR it comes from. Merged PRs are the project's record (CLAUDE.md).
+How Token Keeper was built, what was proven live, what was left out on purpose, and what went wrong along the way. Every claim links to the PR or ADR it comes from; merged PRs are the project's record.
 
 PR links: [1](https://github.com/djwirz/token-keeper/pull/1) spec · [2](https://github.com/djwirz/token-keeper/pull/2) local foundation · [3](https://github.com/djwirz/token-keeper/pull/3) connect → callback · [4](https://github.com/djwirz/token-keeper/pull/4) sync and refresh · [5](https://github.com/djwirz/token-keeper/pull/5) first deploy · [6](https://github.com/djwirz/token-keeper/pull/6) revocation webhook · [7](https://github.com/djwirz/token-keeper/pull/7) its live proof · [8](https://github.com/djwirz/token-keeper/pull/8) a drift fix · [9](https://github.com/djwirz/token-keeper/pull/9) observability · [10](https://github.com/djwirz/token-keeper/pull/10) its live proof.
 
@@ -10,12 +10,12 @@ A connector service for one provider (GitHub). It runs the OAuth consent, keeps 
 ## Timeline
 Under four days from spec to a deployed, alarmed system (18 to 22 November), against an appetite of one to two weeks (spec §3):
 - **2026-11-18:** spec and ADRs merged (PR 1).
-- **2026-11-19 and 20:** three local-only slices. They included real refresh-token rotations against Dan's own GitHub account, run through the local runner (PRs 2–4).
+- **2026-11-19 and 20:** three local-only slices. They included real refresh-token rotations against the author's own GitHub account, run through the local runner (PRs 2–4).
 - **2026-11-20:**
   - the first deploy, from a laptop after the hand-deployed budget and CI-role stacks; CI deploys through OIDC from then on (PR 5);
   - the revocation webhook, proven live the same day (PRs 6–7).
 - **2026-11-21 and 22:** observability, with every alarm forced live (PRs 9–10).
-- **Slice 7:** the cadence knob, these notes, then the GIF.
+- **Slice 7:** demo polish: the cadence knob, this write-up, then a README GIF.
 
 ## What was proven live, not just tested
 - **IAM narrowing:** `dynamodb:LeadingKeys` and `dynamodb:Attributes` conditions, proven with real calls (`prove_iam.py --live`), not just the policy simulator. The simulator alone can't catch a condition DynamoDB never evaluates ([ADR 0017](adr/0017-dynamodb-condition-keys.md), PR 5).
@@ -24,8 +24,8 @@ Under four days from spec to a deployed, alarmed system (18 to 22 November), aga
 - **Rotation:** real refreshes, locally and on `demo`.
 
 ## Trade-offs left out on purpose
-Each one is written down where it was decided, so the write-up can say "chosen, not missed":
-- **The CDK bootstrap's execution role has `AdministratorAccess`.** A deploy that passes Dan's approval can create anything. Narrowing it means re-bootstrapping whenever the stacks use a new service ([ADR 0016](adr/0016-ci-deploys-through-oidc-and-bootstrap-roles.md)).
+Each one is written down where it was decided: chosen, not missed.
+- **The CDK bootstrap's execution role has `AdministratorAccess`.** A deploy that passes the author's approval can create anything. Narrowing it means re-bootstrapping whenever the stacks use a new service ([ADR 0016](adr/0016-ci-deploys-through-oidc-and-bootstrap-roles.md)).
 - **The `due` index partitions by state.** That's a hot partition far beyond demo scale ([ADR 0004](adr/0004-planner-sqs-worker-schedule.md)).
 - **The KMS key keeps CDK's default key policy,** so account administrators can still decrypt (spec §9, [ADR 0003](adr/0003-field-level-kms-encryption.md)).
 - **Lost rotation.** If GitHub rotates the pair and the response is lost, the account needs re-auth. GitHub documents no grace period (spec §7).
@@ -35,14 +35,14 @@ Each one is written down where it was decided, so the write-up can say "chosen, 
 - **Nothing notices when revocations stop arriving.** The GitHub App's webhook was found switched off on 2026-11-25 (cause unknown; it last delivered on 2026-11-20). A revoke then flips nothing: the account only reaches `needs_reauth` when its next sync's refresh is rejected, up to about six hours later. No alarm can tell "no revocations" from "no webhook". Found during slice 7, and turned back on.
 
 ## How it was built
-AI-assisted with Claude Code. Dan owned the design, decisions and review, and did everything that needed their identity: GitHub sign-ins, app settings, AWS account setup, approvals, and revoking.
+AI-assisted with Claude Code. The author owned the design, decisions and review, and did everything that needed a human identity: GitHub sign-ins, app settings, AWS account setup, approvals, and revoking.
 
 The workflow that held up:
 - **Spec first, then one thin slice per PR,** each slice planned in plan mode and approved before any code.
 - **An ADR for every decision that's expensive to reverse,** written as Accepted in the PR that adds it, and never rewritten after merging.
 - **A fresh-eyes review of every slice PR** by a separate Claude Code session that only reports. The main session applies the fixes. (Two sessions once fixed the same findings in parallel, PR 5, which is why the review only reports.)
 - **Mutation checks:** break the code on purpose and confirm a test fails. They became routine after PR 4, when one exposed a stale-read test with nothing stale in it. Most of the other weak tests below were caught by a real deploy, a real browser or a review.
-- **Live drills after each deploy.** Every hand change to AWS waits for Dan's "go". Since PR 8, every result is checked against AWS itself, drift included.
+- **Live drills after each deploy.** Every hand change to AWS waits for the author's go-ahead. Since PR 8, every result is checked against AWS itself, drift included.
 - **Mistakes go in the PR description.**
 
 ## What went wrong
@@ -63,7 +63,7 @@ The most common mistake, and the reason mutation checks became routine. Only one
 ### Confident claims about other systems that were wrong
 - **"An OAuth App leaves nothing to keep alive."** That had been out of date since GitHub's August 2026 change. ADR 0002 now rests on permissions and the revocation webhook instead (PR 1).
 - **An OIDC trust scoped to both a branch and an environment.** GitHub's subject carries no branch when a job uses an environment (PR 1 review).
-- **"IAM Identity Center and Organizations are free."** On the free account plan, creating an Organization forces the paid plan. Dan caught it before clicking (PR 5).
+- **"IAM Identity Center and Organizations are free."** On the free account plan, creating an Organization forces the paid plan. The author caught it before clicking (PR 5).
 - **"GitHub documents `action: revoked`."** Only Octokit's schema does (PR 6).
 - **"A CI deploy puts back a property changed by hand."** It doesn't. This was only checked after the deploy had run (PR 8).
 - **The DLQ redrive.** A review called the destination-less command checked and correct. It fails for a message that never dead-lettered (PR 10).
@@ -86,11 +86,11 @@ The most common mistake, and the reason mutation checks became routine. Only one
 - **Every cancelled transaction was treated as a lost lease,** so a throttle dropped the message instead of retrying it (PR 4 review).
 - **The deliverer's timing only held for a receiver that fails fast.** A hung receiver would have reached the DLQ in about half an hour, not a day (PR 3 review).
 
-### Design over-reach that Dan cut
+### Design over-reach that was cut
 - A circuit breaker and a time-based `needs_reauth` for day-long GitHub outages (PR 1).
 - Deploy-first slicing; local-first turned out to suit a project whose proof is mostly Python logic (PR 1).
 - A status-only service that would show nothing; this led to snapshot sync, [ADR 0008](adr/0008-sync-snapshots-not-token-vending.md) (PR 1).
-- **A scripted README GIF (slice 7).** Modelled on another project's `demo:gif`: Playwright in a signed-in browser profile, checks against the page and DynamoDB after each clip, ffmpeg in Docker, and new local-runner endpoints to rehearse it. About 1,200 lines in all, for a GIF recorded once, with Dan at the keyboard throughout anyway (the passcode, GitHub sign-in, the knob, the frame check). Two rehearsals each needed fixes, the live run gave a false pass (above), and Dan called the workflow "about as poor as there is". It was dropped unmerged, for a hand recording plus one log query.
+- **A scripted README GIF (slice 7).** Modelled on another project's `demo:gif`: Playwright in a signed-in browser profile, checks against the page and DynamoDB after each clip, ffmpeg in Docker, and new local-runner endpoints to rehearse it. About 1,200 lines in all, for a GIF recorded once, with a human at the keyboard throughout anyway (the passcode, GitHub sign-in, the knob, the frame check). Two rehearsals each needed fixes, the live run gave a false pass (above), and the workflow cost more than it saved. It was dropped unmerged, for a hand recording plus one log query.
 
 ### Smaller ones worth one line each
 - The local runner printed OAuth `code` and `state` in its access log (PR 3).
@@ -100,9 +100,8 @@ The most common mistake, and the reason mutation checks became routine. Only one
 - Checking too early: two "missing" emails had arrived a minute later (PR 10).
 - The planner schedule stayed off for about ten hours in the PlannerMissing drill, not one, because the session paused before re-enabling it (PR 10).
 - `aws login` credentials needed `botocore[crt]`, and "it worked" wasn't checked against AWS until the parameters turned out to be missing (PR 5).
-- The wrong pronoun for Dan in the first spec draft (PR 1).
-- The GIF script waited for Enter in the terminal while Dan typed the passcode, without foreseeing that Enter in a password field submits the form, so the first rehearsal's connect went unrecorded and unchecked (slice 7).
-- After the scripted run was stopped, its cleanup assessment said the run had stopped before the revoke and blamed the double connect for the dead tokens. The script had in fact revoked on GitHub; Dan's "it's refreshing wildly" was the loop that only starts after the revoke (slice 7).
+- The GIF script waited for Enter in the terminal while the passcode was being typed, without foreseeing that Enter in a password field submits the form, so the first rehearsal's connect went unrecorded and unchecked (slice 7).
+- After the scripted run was stopped, its cleanup assessment said the run had stopped before the revoke and blamed the double connect for the dead tokens. The script had in fact revoked on GitHub; the apparent wild refreshing was the loop that only starts after the revoke (slice 7).
 
-## Numbers to use carefully
-Keep them as words, as the repo does: "under four days", "about a dollar a month for the KMS key", "within seconds", "about an hour". The precise timings in the ADRs' "Proven live" sections come from single runs.
+## A note on numbers
+The repo keeps them as words: "under four days", "about a dollar a month for the KMS key", "within seconds", "about an hour". The precise timings in the ADRs' "Proven live" sections come from single runs.

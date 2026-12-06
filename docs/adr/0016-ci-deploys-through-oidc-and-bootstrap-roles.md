@@ -30,7 +30,7 @@ Option 2, plus these rules:
 - **Hand-deployed:** `Budget` and `CiRoles` are deployed once, by hand. CI's diff and deploy name `DemoReceiver TokenKeeper` explicitly. `Budget` exists in the app only when `BUDGET_EMAIL` is set, so CI can't even synth it with a real address.
 - **Legacy synthesis for the hand-deployed stacks:** `Budget` and `CiRoles` have no assets, so they use CDK's legacy synthesizer and deploy with the operator's own credentials, with no bootstrap roles. The budget really is the first thing in the account, ahead of `cdk bootstrap`. (CDK's `BootstraplessSynthesizer` looks like the right tool but isn't: it drops the bootstrap version check and still names the bootstrap roles. The first real deploy failed on exactly that.)
 - **Environment-agnostic stacks:** the region is fixed (`us-east-1`), and the account comes from the credentials at deploy time. Templates hold `${AWS::AccountId}`, never a literal. A test fails if any template contains a 12-digit number. CI masks the account ID in logs, scrubs anything account-shaped from the posted diff, and keeps role ARNs in GitHub secrets.
-- **Fork PRs** don't get the diff job (it's skipped unless the PR's head repo is this one). GitHub doesn't give them an OIDC token anyway.
+- **Fork PRs** don't get the diff job (it's skipped unless the PR's head repo is this one). GitHub doesn't give them an OIDC token anyway. (Dependabot PRs are skipped too; see ADR 0021.)
 
 ## Consequences
 - The CI roles' own policies stay two lines long, however the stacks grow.

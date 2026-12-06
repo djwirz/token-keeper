@@ -46,7 +46,7 @@ Every command below assumes `AWS_PROFILE=token-keeper`, Node 22+, and a fresh La
   out DiffRoleArn | gh secret set AWS_DIFF_ROLE_ARN
   out DeployRoleArn | gh secret set AWS_DEPLOY_ROLE_ARN --env demo
   ```
-- **What then runs:** every PR from this repo gets a `cdk diff` comment. Every push to `main` runs `deploy.yml`, which waits for approval in `demo`. The ruleset below means a push to `main` can only be a merged PR whose CI checks passed.
+- **What then runs:** every PR from this repo gets a `cdk diff` comment, except Dependabot's (its runs get no Actions secrets and no OIDC, so the job is skipped; see ADR 0021). Every push to `main` runs `deploy.yml`, which waits for approval in `demo`. The ruleset below means a push to `main` can only be a merged PR whose CI checks passed.
 - **The OIDC subject:** check which form GitHub sends before deploying `CiRoles`. This repo uses immutable subjects, which carry the owner and repo IDs; `infra/stacks/ci_roles.py` must match the prefix this prints:
   ```bash
   gh api repos/djwirz/token-keeper/actions/oidc/customization/sub --jq .sub_claim_prefix

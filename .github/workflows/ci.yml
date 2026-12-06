@@ -52,8 +52,17 @@ jobs:
     # cdk diff against the deployed stacks, through the read-only OIDC role (spec §9,
     # ADR 0016). First thing to cut if it fights back (spec §3). Budget and CiRoles are
     # deployed by hand and left out.
+    # Skipped for fork PRs (no secrets, no OIDC) and for Dependabot (ADR 0021): its runs
+    # get only Dependabot's own secrets and a read-only token, so AWS_DIFF_ROLE_ARN is
+    # empty and the role can't be assumed. `actor` is the right field: GitHub applies the
+    # Dependabot limits by actor, and a re-run keeps the original actor, so a human
+    # re-running a Dependabot PR's checks stays skipped. A human's push to the branch
+    # makes them the actor, and the diff runs again.
     name: CDK diff (demo)
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

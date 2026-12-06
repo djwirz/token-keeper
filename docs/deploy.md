@@ -46,12 +46,16 @@ Every command below assumes `AWS_PROFILE=token-keeper`, Node 22+, and a fresh La
   out DiffRoleArn | gh secret set AWS_DIFF_ROLE_ARN
   out DeployRoleArn | gh secret set AWS_DEPLOY_ROLE_ARN --env demo
   ```
-- **What then runs:** every PR from this repo gets a `cdk diff` comment. Every push to `main` runs `deploy.yml`, which waits for approval in `demo`.
+- **What then runs:** every PR from this repo gets a `cdk diff` comment. Every push to `main` runs `deploy.yml`, which waits for approval in `demo`. The ruleset below means a push to `main` can only be a merged PR whose CI checks passed.
 - **The OIDC subject:** check which form GitHub sends before deploying `CiRoles`. This repo uses immutable subjects, which carry the owner and repo IDs; `infra/stacks/ci_roles.py` must match the prefix this prints:
   ```bash
   gh api repos/djwirz/token-keeper/actions/oidc/customization/sub --jq .sub_claim_prefix
   ```
-- **`main` is not branch-protected** (no ruleset, no required checks). `deploy.yml` runs on every push to `main` whatever CI's result, so the `demo` approval is the only gate. A ruleset requiring a PR and the "Lint, types, tests", "Lambda build and CDK synth" and "Secret scan" checks would close that; the diff job stays optional, since it's the first thing to cut.
+- **`main` is protected by a ruleset** ([`.github/rulesets/protect-main.json`](../.github/rulesets/protect-main.json)). It requires a pull request, requires the "Lint, types, tests", "Lambda build and CDK synth" and "Secret scan" checks, blocks force pushes and deletion, and has no bypass actors, admins included. `deploy.yml` itself does not wait for CI: it runs on every push to `main` and relies on that ruleset, so only a PR that passed CI can produce the push, and the `demo` approval is the second gate. The diff job is deliberately not required, since it's the first thing to cut and needs the deployed stacks and a secret. Apply or re-apply it (a repo setting, so an admin's call):
+  ```bash
+  gh api -X POST repos/djwirz/token-keeper/rulesets --input .github/rulesets/protect-main.json
+  ```
+  To change it, `PUT` to `rulesets/<id>` (`gh api repos/djwirz/token-keeper/rulesets` lists the id). If a check is ever renamed in `ci.yml`, update the ruleset in the same PR, or no PR can merge. With no bypass, a broken CI means disabling the ruleset first; that is intended, and it leaves a trace in the audit log.
 
 ## The revocation webhook (slice 5)
 

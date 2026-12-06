@@ -83,7 +83,7 @@ BUDGET_EMAIL=you@example.com npx cdk synth
 
 ## Deploy
 
-One environment, `demo`. PRs get a `cdk diff` comment through a read-only OIDC role, and merges to `main` deploy `DemoReceiver` and `TokenKeeper` after approval in the GitHub `demo` environment. `Budget` and `CiRoles` are deployed by hand. First-deploy order, CI setup and operator steps: [docs/deploy.md](docs/deploy.md).
+One environment, `demo`. PRs get a `cdk diff` comment through a read-only OIDC role, and `main` is protected by a ruleset (PR required, CI checks required), and merges to it deploy `DemoReceiver` and `TokenKeeper` after approval in the GitHub `demo` environment. `Budget` and `CiRoles` are deployed by hand. First-deploy order, CI setup and operator steps: [docs/deploy.md](docs/deploy.md).
 
 ## Layout
 
